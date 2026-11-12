@@ -404,6 +404,8 @@ export const usePiStore = defineStore('pi', () => {
     if (!hw.off) forgetTest(hw.name) // cutting a port ends its test on the Pi
     return setOverride(hw.name, hw.off ? 'normal' : 'off')
   }
+  /** Lifts the cut of a port by name, also one the loaded show does not have. */
+  const restoreOverride = (target: string) => setOverride(target, 'normal')
   const clearOverrides = () =>
     guarded(async () => {
       await client.value.clearOverrides()
@@ -700,6 +702,7 @@ export const usePiStore = defineStore('pi', () => {
     deleteBundle,
     setOverride,
     toggleOverride,
+    restoreOverride,
     clearOverrides,
     clearAlerts,
     unlockMotor,
