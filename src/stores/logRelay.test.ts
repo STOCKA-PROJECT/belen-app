@@ -8,7 +8,7 @@ import { KEYS, setStorage } from '../storage'
 import { createMemoryBundleFiles } from '../storage/bundleFiles'
 import { createMemoryKv } from '../storage/kv'
 import { createMemoryLogPieces } from '../storage/logPieces'
-import { FIRST_READ_DAYS, LOG_PIECE_BYTES, MAX_QUEUED_BYTES, useLogRelayStore } from './logRelay'
+import { FIRST_READ_DAYS, isUsageFile, LOG_PIECE_BYTES, MAX_QUEUED_BYTES, useLogRelayStore } from './logRelay'
 
 const UUID = '6f1c2a9e-4b7d-4e21-9c3a-0d5e8f7b1a42'
 const enc = new TextEncoder()
@@ -81,6 +81,14 @@ function fakeStocka(options: { known?: boolean; since?: string | null } = {}) {
   }
 }
 
+describe('isUsageFile', () => {
+  it('is true only for the files that start with usage-', () => {
+    expect(isUsageFile('usage-2026-12-17.log')).toBe(true)
+    expect(isUsageFile('system-2026-12-17.log')).toBe(false)
+    expect(isUsageFile('my-usage-2026-12-17.log')).toBe(false)
+  })
+})
+
 describe('logRelay store', () => {
   let kv: ReturnType<typeof createMemoryKv>
   let pieces: ReturnType<typeof createMemoryLogPieces>
@@ -140,6 +148,27 @@ describe('logRelay store', () => {
       relay.index.devices[UUID]!.since = today(-(FIRST_READ_DAYS + 5))
       await relay.collect(fake.pi, UUID)
       expect(relay.index.pieces.map((p) => p.file)).toContain(old)
+    })
+
+    it('reads the usage files before the text log, whatever their names', async () => {
+      const usage = `usage-${today()}.log`
+      const { pi } = fakePi({ [`system-${today(-1)}.log`]: 'b1\n', [FILE]: 'a1\n', [usage]: '{"v":1}\n', [`usage-${today(-1)}.log`]: '{"v":0}\n' })
+      const relay = useLogRelayStore()
+
+      await relay.collect(pi, UUID)
+
+      expect(relay.index.pieces.map((p) => p.file)).toEqual([`usage-${today(-1)}.log`, usage, `system-${today(-1)}.log`, FILE])
+    })
+
+    it('reads a usage file however old its day is: Stocka keeps them for good', async () => {
+      const oldUsage = `usage-${today(-(FIRST_READ_DAYS + 300))}.log`
+      const oldLog = `system-${today(-(FIRST_READ_DAYS + 300))}.log`
+      const { pi } = fakePi({ [oldUsage]: '{"v":1}\n', [oldLog]: 'vell\n' })
+      const relay = useLogRelayStore()
+
+      await relay.collect(pi, UUID)
+
+      expect(relay.index.pieces.map((p) => p.file)).toEqual([oldUsage])
     })
 
     it('starts from what Stocka already has, so the log the Pi uploaded itself is not read again', async () => {

@@ -198,6 +198,16 @@ export interface PiSkippedMotor {
   reverse: number
 }
 
+/** Today's count of the player's usage log: presses of the push button and shows started. */
+export interface PiUsage {
+  /** The player's day (`YYYY-MM-DD`). */
+  day: string
+  presses: number
+  shows: number
+  /** Presses made while the show was already running. */
+  duringShow: number
+}
+
 /** A rehearsal from the timeline editor: a range of a show that lives only in the Pi's memory. */
 export interface PiRehearsal {
   fromMs: number
@@ -250,6 +260,8 @@ export interface PiStatus {
   alerts?: PiAlert[]
   /** A rehearsal from the editor, while it lasts (`showHash` stays the active show). */
   rehearsal?: PiRehearsal | null
+  /** What the public did with the push button today (absent on players without the usage log). */
+  usage?: PiUsage | null
   /** Manual test orders in force (state `TEST` while there is any). */
   test?: PiTestStatus
 }

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { setLocale } from '../i18n'
 import type { PiAlert, PiMotor, PiRehearsal, PiSchedule } from '../types'
-import { alertTitle, audioLabel, audioOutputLabel, clockLabel, formatAgo, hexToRgb, isKnownAlertCode, motorLastEndLabel, motorStateLabel, piTimeLabel, rehearsalLabel, scheduleNowLabel, scheduleWindowsLabel, sensorCanBeCut, sensorOnActiveLabel, sensorReadingLabel, skippedMotorLabel, timeAgo, unlockableAlerts } from './piLabels'
+import { alertTitle, audioLabel, audioOutputLabel, clockLabel, formatAgo, hexToRgb, isKnownAlertCode, motorLastEndLabel, motorStateLabel, piTimeLabel, rehearsalLabel, scheduleNowLabel, scheduleWindowsLabel, sensorCanBeCut, sensorOnActiveLabel, sensorReadingLabel, skippedMotorLabel, timeAgo, unlockableAlerts, usageLabel } from './piLabels'
 
 const NOW = Date.parse('2026-10-21T14:00:00Z')
 const alert = (overrides: Partial<PiAlert> = {}): PiAlert => ({ code: 'motor_timeout', port: 'angel', message: '', at: '2026-10-21T13:59:00Z', ...overrides })
@@ -34,6 +34,21 @@ describe('piLabels', () => {
       setLocale('es')
       expect(alertTitle({ code: 'sensor_panic' })).toBe('Sensor: todo en seguro')
       expect(alertTitle({ code: 'x' })).toBe('Alerta (x)')
+    })
+  })
+
+  describe('usageLabel', () => {
+    it('says the presses and the shows of the day', () => {
+      expect(usageLabel({ day: '2026-12-17', presses: 142, shows: 58, duringShow: 0 })).toBe('142 pulsacions · 58 shows')
+    })
+
+    it('adds the presses made while the show was running when there are any', () => {
+      expect(usageLabel({ day: '2026-12-17', presses: 142, shows: 58, duringShow: 31 })).toBe('142 pulsacions · 58 shows · 31 amb el show en marxa')
+    })
+
+    it('translates to Spanish', () => {
+      setLocale('es')
+      expect(usageLabel({ day: '2026-12-17', presses: 3, shows: 1, duringShow: 2 })).toBe('3 pulsaciones · 1 shows · 2 con el show en marcha')
     })
   })
 

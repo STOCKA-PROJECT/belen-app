@@ -1,5 +1,5 @@
 import { t } from '../i18n'
-import { PI_ALERT_CODES, type PiAlert, type PiAlertCode, type PiAudio, type PiClock, type PiMotor, type PiRehearsal, type PiSchedule, type PiScheduleDay, type PiSensor, type PiSkippedMotor } from '../types'
+import { PI_ALERT_CODES, type PiAlert, type PiAlertCode, type PiAudio, type PiClock, type PiMotor, type PiRehearsal, type PiSchedule, type PiScheduleDay, type PiSensor, type PiSkippedMotor, type PiUsage } from '../types'
 import { formatMs } from './format'
 
 /** True for the alert codes the app has a label for. */
@@ -125,6 +125,13 @@ export function scheduleNowLabel(schedule: PiSchedule): string {
 export function clockLabel(clock: PiClock): string {
   if (!clock.reliable) return t('pi.clock.unreliable')
   return `${piTimeLabel(clock.now)} (${t(clock.source === 'ntp' ? 'pi.clock.ntp' : 'pi.clock.client')})`
+}
+
+/** «142 pulsacions · 58 shows · 31 amb el show en marxa»: what the push button did today. */
+export function usageLabel(usage: PiUsage): string {
+  const parts = [t('pi.usage.value', { presses: usage.presses, shows: usage.shows })]
+  if (usage.duringShow > 0) parts.push(t('pi.usage.during', { n: usage.duringShow }))
+  return parts.join(' · ')
 }
 
 /** «Pessebre 2026» · 5:10 → 5:40 · en bucle */

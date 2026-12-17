@@ -53,6 +53,18 @@ function dayOf(name: string): string | null {
   return DAY_IN_NAME.exec(name)?.[1] ?? null
 }
 
+/**
+ * The usage files of the player (`usage-*.log`, a few KB a day with what the public did with the
+ * push button) go before its text log, so megabytes of text never use up the round before them.
+ */
+export function isUsageFile(name: string): boolean {
+  return name.startsWith('usage-')
+}
+
+function byUsageFirst(a: { name: string }, b: { name: string }): number {
+  return Number(isUsageFile(b.name)) - Number(isUsageFile(a.name)) || a.name.localeCompare(b.name)
+}
+
 function isoDay(date: Date): string {
   return date.toISOString().slice(0, 10)
 }
@@ -121,9 +133,10 @@ export const useLogRelayStore = defineStore('logRelay', () => {
       const progress = progressOf(device)
       const cutoff = progress.since ?? isoDay(new Date(Date.now() - FIRST_READ_DAYS * 86_400_000))
       let budget = Math.min(MAX_READ_PER_ROUND, MAX_QUEUED_BYTES - pendingBytes.value)
-      for (const file of [...files].sort((a, b) => a.name.localeCompare(b.name))) {
+      for (const file of [...files].sort(byUsageFirst)) {
         const day = dayOf(file.name)
-        if (day !== null && day < cutoff) continue
+        // usage files are kept for good in Stocka: an old day (the Pi's clock was behind) is still wanted
+        if (day !== null && day < cutoff && !isUsageFile(file.name)) continue
         let start = Math.max(progress.read[file.name] ?? 0, progress.stored[file.name] ?? 0)
         if (start > file.size) continue // shorter than what is known: rotated, nothing sensible to do
         while (start < file.size && budget > 0) {
